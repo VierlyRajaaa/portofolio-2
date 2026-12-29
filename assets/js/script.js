@@ -63,7 +63,10 @@ if (workSection && projectSection) {
   });
 }
 
-const STORAGE_KEY = 'vierly_portfolio_comments_v1';
+const SUPABASE_URL = 'https://VierlyRaja.supabase.co';
+const SUPABASE_ANON_KEY = 'ISI_ANON_PUBLIC_KEY_SUPABASE';
+const COMMENTS_TABLE = 'comments';
+
 const starButtons = document.querySelectorAll('.star-btn');
 const ratingText = document.getElementById('rating-text');
 const commentForm = document.getElementById('comment-form');
@@ -81,29 +84,16 @@ function renderStars(rating) {
   ratingText.textContent = `${rating} / 5`;
 }
 
-starButtons.forEach(button => {
-  button.addEventListener('click', () => {
-    selectedRating = Number(button.dataset.value);
-    renderStars(selectedRating);
-  });
-});
-
-function readComments() {
-  try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return Array.isArray(value) ? value : [];
-  } catch (error) {
-    return [];
+function getSupabaseClient() {
+  if (!window.supabase) {
+    throw new Error('Supabase SDK gagal dimuat.');
   }
-}
 
-function saveComments(comments) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(comments));
-    return true;
-  } catch (error) {
-    return false;
+  if (SUPABASE_ANON_KEY === 'ISI_ANON_PUBLIC_KEY_SUPABASE') {
+    throw new Error('Anon/public key Supabase belum dikonfigurasi.');
   }
+
+  return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 }
 
 function normalizeRating(rating) {
@@ -111,8 +101,7 @@ function normalizeRating(rating) {
   return Number.isInteger(value) && value >= 1 && value <= 5 ? value : 5;
 }
 
-function renderComments() {
-  const comments = readComments();
+function renderComments(comments) {
   commentCount.textContent = `${comments.length} komentar`;
   commentList.replaceChildren();
 
@@ -132,14 +121,14 @@ function renderComments() {
     top.className = 'comment-top';
 
     const author = document.createElement('strong');
-    author.textContent = comment.name;
+    author.textContent = comment.author_name;
 
     const stars = document.createElement('span');
     stars.className = 'comment-stars';
     stars.textContent = '★'.repeat(normalizeRating(comment.rating));
 
     const text = document.createElement('p');
-    text.textContent = comment.message;
+    text.textContent = comment.body;
 
     top.append(author, stars);
     item.append(top, text);
@@ -147,7 +136,41 @@ function renderComments() {
   });
 }
 
-commentForm.addEventListener('submit', event => {
+async function loadComments() {
+  commentCount.textContent = 'Memuat komentar...';
+
+  try {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from(COMMENTS_TABLE)
+      .select('id, author_name, rating, body, created_at')
+      .order('created_at', { ascending: false })
+      .limit(50);
+
+    if (error) {
+      throw error;
+    }
+
+    renderComments(data || []);
+  } catch (error) {
+    commentCount.textContent = 'Komentar tidak tersedia';
+    commentList.replaceChildren();
+
+    const empty = document.createElement('p');
+    empty.className = 'empty-state';
+    empty.textContent = error.message || 'Komentar gagal dimuat.';
+    commentList.appendChild(empty);
+  }
+}
+
+starButtons.forEach(button => {
+  button.addEventListener('click', () => {
+    selectedRating = Number(button.dataset.value);
+    renderStars(selectedRating);
+  });
+});
+
+commentForm.addEventListener('submit', async event => {
   event.preventDefault();
 
   const name = nameInput.value.trim();
@@ -157,25 +180,35 @@ commentForm.addEventListener('submit', event => {
     return;
   }
 
-  const comments = readComments();
-  comments.unshift({
-    name,
-    message,
-    rating: selectedRating,
-    createdAt: new Date().toISOString()
-  });
+  const submitButton = commentForm.querySelector('[type="submit"]');
+  submitButton.disabled = true;
+  statusMessage.textContent = 'Mengirim komentar...';
 
-  if (!saveComments(comments)) {
-    statusMessage.textContent = 'Komentar tidak dapat disimpan oleh browser.';
-    return;
+  try {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase
+      .from(COMMENTS_TABLE)
+      .insert({
+        author_name: name,
+        rating: selectedRating,
+        body: message
+      });
+
+    if (error) {
+      throw error;
+    }
+
+    commentForm.reset();
+    selectedRating = 5;
+    renderStars(selectedRating);
+    statusMessage.textContent = 'Komentar berhasil dikirim.';
+    await loadComments();
+  } catch (error) {
+    statusMessage.textContent = error.message || 'Komentar gagal dikirim.';
+  } finally {
+    submitButton.disabled = false;
   }
-
-  commentForm.reset();
-  selectedRating = 5;
-  renderStars(selectedRating);
-  renderComments();
-  statusMessage.textContent = 'Komentar berhasil disimpan.';
 });
 
 renderStars(selectedRating);
-renderComments();
+loadComments();

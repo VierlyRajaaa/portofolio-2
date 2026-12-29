@@ -104,13 +104,13 @@ function saveComments(comments) {
   } catch (error) {
     return false;
   }
+}
 
-  function escapeCommentRating(rating) {
-    const numericRating = Number(rating);
-    return Number.isInteger(numericRating) && numericRating >= 1 && numericRating <= 5
-      ? numericRating
-      : 5;
-  }
+function escapeCommentRating(rating) {
+  const numericRating = Number(rating);
+  return Number.isInteger(numericRating) && numericRating >= 1 && numericRating <= 5
+    ? numericRating
+    : 5;
 }
 
 function renderComments() {

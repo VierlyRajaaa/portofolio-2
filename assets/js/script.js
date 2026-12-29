@@ -63,9 +63,10 @@ if (workSection && projectSection) {
   });
 }
 
-const SUPABASE_URL = 'https://VierlyRaja.supabase.co';
-const SUPABASE_ANON_KEY = 'ISI_ANON_PUBLIC_KEY_SUPABASE';
-const COMMENTS_TABLE = 'comments';
+const supabaseConfig = window.SUPABASE_CONFIG;
+const SUPABASE_URL = supabaseConfig?.url || '';
+const SUPABASE_ANON_KEY = supabaseConfig?.anonKey || '';
+const COMMENTS_TABLE = supabaseConfig?.commentsTable || 'comments';
 
 const starButtons = document.querySelectorAll('.star-btn');
 const ratingText = document.getElementById('rating-text');
@@ -76,6 +77,7 @@ const statusMessage = document.getElementById('status-msg');
 const commentList = document.getElementById('comment-list');
 const commentCount = document.getElementById('comment-count');
 let selectedRating = 5;
+let supabaseClientPromise;
 
 function renderStars(rating) {
   starButtons.forEach(button => {
@@ -84,16 +86,27 @@ function renderStars(rating) {
   ratingText.textContent = `${rating} / 5`;
 }
 
-function getSupabaseClient() {
-  if (!window.supabase) {
-    throw new Error('Supabase SDK gagal dimuat.');
+async function getSupabaseClient() {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === 'ISI_ANON_PUBLIC_KEY_SUPABASE') {
+    throw new Error('Konfigurasi Supabase belum diisi di assets/js/supabase-config.js.');
   }
 
-  if (SUPABASE_ANON_KEY === 'ISI_ANON_PUBLIC_KEY_SUPABASE') {
-    throw new Error('Anon/public key Supabase belum dikonfigurasi.');
+  if (!supabaseClientPromise) {
+    supabaseClientPromise = (async () => {
+      if (window.supabase?.createClient) {
+        return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+
+      const module = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
+      if (!module.createClient) {
+        throw new Error('Supabase SDK tidak menyediakan createClient.');
+      }
+
+      return module.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    })();
   }
 
-  return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  return supabaseClientPromise;
 }
 
 function normalizeRating(rating) {
@@ -140,7 +153,7 @@ async function loadComments() {
   commentCount.textContent = 'Memuat komentar...';
 
   try {
-    const supabase = getSupabaseClient();
+    const supabase = await getSupabaseClient();
     const { data, error } = await supabase
       .from(COMMENTS_TABLE)
       .select('id, author_name, rating, body, created_at')
@@ -185,7 +198,7 @@ commentForm.addEventListener('submit', async event => {
   statusMessage.textContent = 'Mengirim komentar...';
 
   try {
-    const supabase = getSupabaseClient();
+    const supabase = await getSupabaseClient();
     const { error } = await supabase
       .from(COMMENTS_TABLE)
       .insert({

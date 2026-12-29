@@ -106,11 +106,9 @@ function saveComments(comments) {
   }
 }
 
-function escapeCommentRating(rating) {
-  const numericRating = Number(rating);
-  return Number.isInteger(numericRating) && numericRating >= 1 && numericRating <= 5
-    ? numericRating
-    : 5;
+function normalizeRating(rating) {
+  const value = Number(rating);
+  return Number.isInteger(value) && value >= 1 && value <= 5 ? value : 5;
 }
 
 function renderComments() {
@@ -138,7 +136,7 @@ function renderComments() {
 
     const stars = document.createElement('span');
     stars.className = 'comment-stars';
-    stars.textContent = '★'.repeat(escapeCommentRating(comment.rating));
+    stars.textContent = '★'.repeat(normalizeRating(comment.rating));
 
     const text = document.createElement('p');
     text.textContent = comment.message;
@@ -160,13 +158,13 @@ commentForm.addEventListener('submit', event => {
   }
 
   const comments = readComments();
-  const comment = {
+  comments.unshift({
     name,
     message,
     rating: selectedRating,
     createdAt: new Date().toISOString()
-  };
-  comments.unshift(comment);
+  });
+
   if (!saveComments(comments)) {
     statusMessage.textContent = 'Komentar tidak dapat disimpan oleh browser.';
     return;

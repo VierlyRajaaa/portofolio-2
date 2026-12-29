@@ -133,7 +133,7 @@
       <div class="section-heading">
         <p class="eyebrow">Feedback</p>
         <h2 class="section-title">Tinggalkan Komentar</h2>
-        <p>Komentar disimpan secara lokal pada browser ini.</p>
+        <p>Komentar disimpan pada browser ini.</p>
       </div>
 
       <div class="comment-layout">
@@ -142,6 +142,7 @@
             <label for="nama">Nama</label>
             <input type="text" id="nama" maxlength="60" placeholder="Masukkan nama" required>
           </div>
+
           <div class="field">
             <label>Rating</label>
             <div class="rating-row">
@@ -155,10 +156,12 @@
               <span id="rating-text">5 / 5</span>
             </div>
           </div>
+
           <div class="field">
             <label for="pesan">Komentar</label>
             <textarea id="pesan" maxlength="500" placeholder="Tulis komentar..." required></textarea>
           </div>
+
           <button type="submit" class="submit-btn">Kirim Komentar</button>
           <p id="status-msg" class="status-msg" aria-live="polite"></p>
         </form>

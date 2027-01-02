@@ -328,6 +328,63 @@ footer h2,
   text-transform: uppercase;
 }
 
+.certificate-section {
+  padding: 92px 0 100px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.certificate-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.certificate-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: 0 8px 24px rgba(65, 48, 34, 0.06);
+}
+
+.certificate-card > a {
+  display: block;
+  height: 230px;
+  border-bottom: 1px solid var(--line);
+  background: #ded6ca;
+}
+
+.certificate-card object {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.certificate-fallback {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: var(--rust);
+  font-weight: 700;
+}
+
+.certificate-body {
+  padding: 20px;
+}
+
+.certificate-body h3 {
+  margin-bottom: 10px;
+  font-size: 1.05rem;
+}
+
+.certificate-body a {
+  color: var(--rust);
+  font-size: 0.86rem;
+  font-weight: 750;
+}
+
 .card h3 {
   margin-bottom: 10px;
   font-size: 1.22rem;
@@ -607,6 +664,10 @@ footer > p:last-child {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .certificate-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .comment-layout {
     grid-template-columns: 1fr;
   }
@@ -635,6 +696,10 @@ footer > p:last-child {
   }
 
   .portfolio-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .certificate-grid {
     grid-template-columns: 1fr;
   }
 
